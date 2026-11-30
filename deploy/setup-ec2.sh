@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Adds HobbyHub to the SAME Amazon Linux 2023 server that already runs CarePlus.
-# Run from the project folder:   bash deploy/setup-ec2.sh
-# It reuses nginx, Node.js and MariaDB, creates its own database, and serves the site at  http://YOUR-IP/hobbies/
+# One-command setup for HobbyHub on Amazon Linux 2023 (EC2). Run from the project folder:
+#   bash deploy/setup-ec2.sh
+# - On a NEW server it installs Node.js, MariaDB and nginx and serves the site at  http://YOUR-IP/
+# - On the server that already runs CarePlus it reuses them and serves the site at  http://YOUR-IP/hobbies/
 set -euo pipefail
 
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
@@ -9,11 +10,13 @@ APP=/opt/hobbyhub
 ENV_FILE=/etc/hobbyhub.env
 ADMIN_EMAIL="${ADMIN_EMAIL:-admin@hobbyhub.example}"
 
-echo "==> Checking the server"
-for tool in nginx mysql node; do
-  command -v "$tool" >/dev/null 2>&1 || { echo "ERROR: $tool is not installed. Run this on the server where CarePlus is already installed."; exit 1; }
-done
-sudo systemctl is-active --quiet mariadb || sudo systemctl start mariadb
+echo "==> Installing packages (a new server needs a few minutes)"
+sudo dnf install -y git nginx mariadb105-server openssl
+if ! command -v node >/dev/null 2>&1 || [ "$(node -p 'process.versions.node.split(".")[0]')" -lt 18 ]; then
+  curl -fsSL https://rpm.nodesource.com/setup_20.x | sudo bash -
+  sudo dnf install -y nodejs
+fi
+sudo systemctl enable --now mariadb
 
 echo "==> Creating the database"
 DB_PASSWORD="$(openssl rand -hex 16)"
@@ -55,23 +58,33 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now hobbyhub
 sudo systemctl restart hobbyhub
 
-echo "==> Adding HobbyHub to nginx (CarePlus stays untouched)"
+echo "==> Setting up nginx"
 sudo mkdir -p /etc/nginx/apps.d
-sudo cp "$SRC/deploy/nginx-hobbyhub.conf" /etc/nginx/apps.d/hobbyhub.conf
-if ! sudo grep -q 'apps.d/\*.conf' /etc/nginx/nginx.conf; then
-  sudo cp /etc/nginx/nginx.conf /etc/nginx/nginx.conf.before-hobbyhub
-  sudo sed -i '0,/^[[:space:]]*location \/ {/s//    include \/etc\/nginx\/apps.d\/*.conf;\n&/' /etc/nginx/nginx.conf
+[ -f /etc/nginx/nginx.conf.original ] || sudo cp /etc/nginx/nginx.conf /etc/nginx/nginx.conf.original
+sudo cp /etc/nginx/nginx.conf /etc/nginx/nginx.conf.before-hobbyhub
+if sudo grep -q 'proxy_pass http://127.0.0.1:3000' /etc/nginx/nginx.conf; then
+  MODE=shared   # CarePlus is already here: HobbyHub goes to /hobbies/
+  sudo cp "$SRC/deploy/nginx-hobbyhub.conf" /etc/nginx/apps.d/hobbyhub.conf
+  if ! sudo grep -q 'apps.d/\*.conf' /etc/nginx/nginx.conf; then
+    sudo sed -i '0,/^[[:space:]]*location \/ {/s//    include \/etc\/nginx\/apps.d\/*.conf;\n&/' /etc/nginx/nginx.conf
+  fi
+else
+  MODE=alone    # HobbyHub is the only site: it is served at the main address
+  sudo rm -f /etc/nginx/apps.d/hobbyhub.conf
+  sudo cp "$SRC/deploy/nginx-standalone.conf" /etc/nginx/nginx.conf
 fi
 if ! sudo nginx -t; then
   echo "ERROR: nginx rejected the change. Restoring the old settings."
-  [ -f /etc/nginx/nginx.conf.before-hobbyhub ] && sudo cp /etc/nginx/nginx.conf.before-hobbyhub /etc/nginx/nginx.conf
+  sudo cp /etc/nginx/nginx.conf.before-hobbyhub /etc/nginx/nginx.conf
   sudo rm -f /etc/nginx/apps.d/hobbyhub.conf
   exit 1
 fi
+sudo systemctl enable --now nginx
 sudo systemctl reload nginx
 
 TOKEN="$(curl -s -X PUT http://169.254.169.254/latest/api/token -H 'X-aws-ec2-metadata-token-ttl-seconds: 60' || true)"
 IP="$(curl -s -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/public-ipv4 || true)"
 echo
-echo "Done. Open:  http://${IP:-YOUR-PUBLIC-IP}/hobbies/"
-echo "(Use http, not https. Do not forget the /hobbies/ at the end.)"
+if [ "$MODE" = shared ]; then URL="http://${IP:-YOUR-PUBLIC-IP}/hobbies/"; else URL="http://${IP:-YOUR-PUBLIC-IP}/"; fi
+echo "Done. Open:  $URL"
+echo "(Use http, not https. If the page does not open, check the HTTP rule in your security group.)"
