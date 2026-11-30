@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My hobbies | HobbyHub</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="site-header"></div>
+  <main class="page"><div class="container">
+    <div class="head-row"><div><h1>My hobbies</h1><p class="lead" style="margin-bottom:0">Everything you do for fun, in one place.</p></div>
+      <button class="btn" id="toggle-form" type="button">+ Add hobby</button></div>
+    <div id="alert" class="alert" role="alert"></div>
+    <form class="card" id="hobby-form" novalidate hidden style="margin-bottom:20px">
+      <h2>New hobby</h2>
+      <div class="form-row">
+        <label class="field"><span>Name *</span><input name="name" maxlength="100" placeholder="e.g. Guitar" required></label>
+        <label class="field"><span>Category *</span><select name="category_id" id="category"></select></label>
+      </div>
+      <div class="form-row">
+        <label class="field"><span>Status</span><select name="status">
+          <option value="active">Active</option><option value="paused">Paused</option><option value="wishlist">Want to try</option><option value="done">Done</option></select></label>
+        <label class="field"><span>Weekly goal (hours, optional)</span><input name="goal" type="number" min="0" max="168" step="0.5" placeholder="e.g. 3"></label>
+      </div>
+      <label class="field"><span>Description (optional)</span><textarea name="description" maxlength="500" placeholder="Why you enjoy it, what you are working towards…"></textarea></label>
+      <div class="row-actions"><button class="btn" type="submit">Save hobby</button><button class="btn btn-ghost" type="button" id="cancel">Cancel</button></div>
+    </form>
+    <div class="toolbar">
+      <input id="q" type="search" placeholder="Search hobbies" aria-label="Search hobbies">
+      <select id="filter" aria-label="Filter by status">
+        <option value="">All statuses</option><option value="active">Active</option><option value="paused">Paused</option><option value="wishlist">Want to try</option><option value="done">Done</option></select>
+    </div>
+    <div id="list" class="hobby-grid"></div>
+  </div></main>
+  <div id="site-footer"></div>
+  <script src="js/common.js"></script><script src="js/hobbies.js"></script>
+</body>
+</html>

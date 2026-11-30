@@ -1,0 +1,19 @@
+[Unit]
+Description=HobbyHub website
+After=network.target mariadb.service
+Wants=mariadb.service
+
+[Service]
+Type=simple
+User=hobbyhub
+WorkingDirectory=/opt/hobbyhub
+EnvironmentFile=/etc/hobbyhub.env
+ExecStart=/usr/bin/node server.js
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

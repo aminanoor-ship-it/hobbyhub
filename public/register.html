@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign up | HobbyHub</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="site-header"></div>
+  <main class="page"><div class="container"><div class="card auth-card">
+    <h1>Create your account</h1><p class="lead">It is free and takes a minute. Your hobbies are private to you.</p>
+    <div id="auth-alert" class="alert" role="alert"></div>
+    <form id="auth-form" data-mode="register" novalidate>
+      <label class="field"><span>Full name</span><input name="full_name" autocomplete="name" required></label>
+      <label class="field"><span>Email</span><input name="email" type="email" autocomplete="email" required></label>
+      <label class="field"><span>Password</span><input name="password" type="password" autocomplete="new-password" required><div class="hint">At least 8 characters, with letters and numbers.</div></label>
+      <label class="field"><span>Confirm password</span><input name="confirm" type="password" autocomplete="new-password" required></label>
+      <button class="btn btn-full" type="submit">Sign up</button>
+    </form>
+    <p class="switch-link">Already have an account? <a href="login.html">Log in</a></p>
+  </div></div></main>
+  <div id="site-footer"></div>
+  <script src="js/common.js"></script><script src="js/auth.js"></script>
+</body>
+</html>
